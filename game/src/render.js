@@ -5,6 +5,7 @@ import { drawScene } from './scene.js';
 import { offsetOf } from './layout.js';
 
 const C = CONFIG.colors;
+const EMPTY_SET = new Set();
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -25,7 +26,7 @@ function text(ctx, str, x, y, size, color, align = 'left', weight = '600') {
 }
 
 // Draw one panel: the scene inside it, clipped to its rounded frame.
-function drawPanel(ctx, panel, level, foundIds, hintProp, flash) {
+function drawPanel(ctx, panel, level, foundIds, hintProp, flash, showAlterations) {
   const { s, ox, oy } = offsetOf(panel);
   ctx.save();
   roundRect(ctx, panel.x, panel.y, panel.w, panel.h, 14);
@@ -35,7 +36,8 @@ function drawPanel(ctx, panel, level, foundIds, hintProp, flash) {
 
   ctx.translate(ox, oy);
   ctx.scale(s, s);
-  drawScene(ctx, level.props, level.alteredIds, level.seed);
+  // the left picture is the garden as it is; the right one hides the differences
+  drawScene(ctx, level.props, showAlterations ? level.alteredIds : EMPTY_SET, level.seed);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   // markers over the differences found so far
@@ -167,9 +169,9 @@ export function render(ctx, layout, state) {
   }
 
   drawHud(ctx, layout, state);
-  for (const panel of layout.panels) {
-    drawPanel(ctx, panel, state.level, state.found, state.hintProp, state.flash);
-  }
+  layout.panels.forEach((panel, index) => {
+    drawPanel(ctx, panel, state.level, state.found, state.hintProp, state.flash, index === 1);
+  });
   drawFooter(ctx, layout, state);
 
   if (state.mode === 'clear') drawLevelClear(ctx, layout, state);
